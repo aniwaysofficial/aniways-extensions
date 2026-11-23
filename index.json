@@ -112,6 +112,38 @@
       "baseUrl": "https://hianimes.se",
       "description": "Fast high-quality direct HLS video streams with multi-language soft subtitles from HiAnime.",
       "pkgUrl": "dist/hianime.js"
+    },
+    {
+      "id": "hentaimama",
+      "name": "HentaiMama",
+      "version": "1.0.0",
+      "versionCode": 1,
+      "author": "Aniways Community",
+      "icon": "icons/hentaimama.png",
+      "audio": [
+        "sub"
+      ],
+      "lang": "en",
+      "baseUrl": "https://hentaimama.io",
+      "description": "Watch Hentai in HD with English subtitles from HentaiMama.",
+      "pkgUrl": "dist/adult/hentaimama.js",
+      "isAdult": true
+    },
+    {
+      "id": "hentaiworld",
+      "name": "HentaiWorld",
+      "version": "1.0.0",
+      "versionCode": 1,
+      "author": "Aniways Community",
+      "icon": "icons/hentaiworld.png",
+      "audio": [
+        "sub"
+      ],
+      "lang": "en",
+      "baseUrl": "https://hentaiworld.tv",
+      "description": "Watch free high quality 1080p uncensored and censored Hentai from HentaiWorld.",
+      "pkgUrl": "dist/adult/hentaiworld.js",
+      "isAdult": true
     }
   ]
 }

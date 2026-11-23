@@ -39,6 +39,8 @@ This repository contains community-contributed scrapers and metadata resolvers d
 | **AniWaves**   | Sub & Dub | Multi-server  | English  | Multi-server embed resolution and soft subtitle tracks.      |
 | **AnimeOnsen** | Sub       | DASH / Direct | English  | Direct DASH/MP4 streams with multi-language soft subtitles.  |
 | **AnimeGG**    | Sub & Dub | Direct MP4    | English  | Direct MP4 video stream extractors.                          |
+| **HentaiMama** | Sub       | HLS / MP4     | English  | Fast direct HLS and multi-quality MP4 video streams (18+).  |
+| **HentaiWorld**| Sub       | HLS / MP4     | English  | 1080p multi-bitrate HLS and direct MP4 BunnyCDN streams (18+).|
 
 ---
 
@@ -96,6 +98,9 @@ An extension file must be wrapped in an IIFE (Immediately Invoked Function Expre
 
     // ISO 639-1 language code
     lang: "en",
+
+    // Optional flag indicating 18+ / NSFW provider (default: false)
+    isAdult: false,
 
     // Short description shown in extension browser
     description: "High quality streaming from My Source.",
@@ -265,7 +270,8 @@ Add an entry for your new extension in `index.json`:
   "lang": "en",
   "baseUrl": "https://example.com",
   "description": "High quality streaming from My Source.",
-  "pkgUrl": "dist/myextension.js"
+  "pkgUrl": "dist/myextension.js",
+  "isAdult": false
 }
 ```
 
