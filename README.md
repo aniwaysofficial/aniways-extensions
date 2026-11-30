@@ -30,17 +30,17 @@ This repository contains community-contributed scrapers and metadata resolvers d
 
 ## Available Extensions
 
-| Extension      | Audio     | Format        | Language | Description                                                  |
-| -------------- | --------- | ------------- | -------- | ------------------------------------------------------------ |
-| **HiAnime**    | Sub & Dub | Direct HLS    | English  | Multi-server HLS streams with multi-language soft subtitles. |
-| **Gogoanime**  | Sub & Dub | HLS / Embed   | English  | High availability multi-server streaming source.             |
-| **Anikoto**    | Sub & Dub | Direct HLS    | English  | Fast direct HLS streams with soft subtitles.                 |
-| **AniZone**    | Sub       | Direct HLS    | English  | Clean direct HLS streams with soft subtitles.                |
-| **AniWaves**   | Sub & Dub | Multi-server  | English  | Multi-server embed resolution and soft subtitle tracks.      |
-| **AnimeOnsen** | Sub       | DASH / Direct | English  | Direct DASH/MP4 streams with multi-language soft subtitles.  |
-| **AnimeGG**    | Sub & Dub | Direct MP4    | English  | Direct MP4 video stream extractors.                          |
-| **HentaiMama** | Sub       | HLS / MP4     | English  | Fast direct HLS and multi-quality MP4 video streams (18+).  |
-| **HentaiWorld**| Sub       | HLS / MP4     | English  | 1080p multi-bitrate HLS and direct MP4 BunnyCDN streams (18+).|
+| Extension       | Audio     | Format        | Language | Description                                                    |
+| --------------- | --------- | ------------- | -------- | -------------------------------------------------------------- |
+| **HiAnime**     | Sub & Dub | Direct HLS    | English  | Multi-server HLS streams with multi-language soft subtitles.   |
+| **Gogoanime**   | Sub & Dub | HLS / Embed   | English  | High availability multi-server streaming source.               |
+| **Anikoto**     | Sub & Dub | Direct HLS    | English  | Fast direct HLS streams with soft subtitles.                   |
+| **AniZone**     | Sub       | Direct HLS    | English  | Clean direct HLS streams with soft subtitles.                  |
+| **AniWaves**    | Sub & Dub | Multi-server  | English  | Multi-server embed resolution and soft subtitle tracks.        |
+| **AnimeOnsen**  | Sub       | DASH / Direct | English  | Direct DASH/MP4 streams with multi-language soft subtitles.    |
+| **AnimeGG**     | Sub & Dub | Direct MP4    | English  | Direct MP4 video stream extractors.                            |
+| **HentaiMama**  | Sub       | HLS / MP4     | English  | Fast direct HLS and multi-quality MP4 video streams (18+).     |
+| **HentaiWorld** | Sub       | HLS / MP4     | English  | 1080p multi-bitrate HLS and direct MP4 BunnyCDN streams (18+). |
 
 ---
 
@@ -316,4 +316,4 @@ We welcome new source extensions and fixes. When opening a Pull Request:
 
 ## License
 
-This repository is licensed under the [MIT License](LICENSE).
+This repository is licensed under the [GNU General Public License v3.0 (GPL-3.0)](LICENSE).
