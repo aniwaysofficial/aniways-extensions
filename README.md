@@ -39,6 +39,7 @@ This repository contains community-contributed scrapers and metadata resolvers d
 | **AniWaves**    | Sub & Dub | Multi-server  | English  | Multi-server embed resolution and soft subtitle tracks.        |
 | **AnimeOnsen**  | Sub       | DASH / Direct | English  | Direct DASH/MP4 streams with multi-language soft subtitles.    |
 | **AnimeGG**     | Sub & Dub | Direct MP4    | English  | Direct MP4 video stream extractors.                            |
+| **AnimeSalt**   | Dub       | Direct HLS    | Multi    | Multi-Indian-audio (Hindi, Tamil, Telugu, English) direct HLS streams. |
 | **HentaiMama**  | Sub       | HLS / MP4     | English  | Fast direct HLS and multi-quality MP4 video streams (18+).     |
 | **HentaiWorld** | Sub       | HLS / MP4     | English  | 1080p multi-bitrate HLS and direct MP4 BunnyCDN streams (18+). |
 

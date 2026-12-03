@@ -4,32 +4,13 @@
   "description": "Official streaming extension repository for Aniways.",
   "extensions": [
     {
-      "id": "gogoanime",
-      "name": "Gogoanime",
-      "version": "1.0.0",
-      "versionCode": 1,
-      "author": "Aniways Community",
-      "icon": "icons/gogoanime.png",
-      "audio": [
-        "sub",
-        "dub"
-      ],
-      "lang": "en",
-      "baseUrl": "https://gogoanime.or.at",
-      "description": "Stream sub and dub anime with high availability.",
-      "pkgUrl": "dist/gogoanime.js"
-    },
-    {
       "id": "anikoto",
       "name": "Anikoto",
       "version": "1.0.0",
       "versionCode": 1,
       "author": "Aniways Community",
       "icon": "icons/anikoto.png",
-      "audio": [
-        "sub",
-        "dub"
-      ],
+      "audio": ["sub", "dub"],
       "lang": "en",
       "baseUrl": "https://anikototv.bz",
       "description": "Fast high-quality direct HLS video streams with soft subtitles from Anikoto.",
@@ -42,9 +23,7 @@
       "versionCode": 1,
       "author": "Aniways Community",
       "icon": "icons/anizone.png",
-      "audio": [
-        "sub"
-      ],
+      "audio": ["sub"],
       "lang": "en",
       "baseUrl": "https://anizone.to",
       "description": "Direct HLS streams with integrated soft subtitles from AniZone.",
@@ -57,10 +36,7 @@
       "versionCode": 1,
       "author": "Aniways Community",
       "icon": "icons/aniwaves.png",
-      "audio": [
-        "sub",
-        "dub"
-      ],
+      "audio": ["sub", "dub"],
       "lang": "en",
       "baseUrl": "https://aniwaves.ru",
       "description": "Stream anime from AniWaves with direct multi-server HLS/MP4 streams and soft subs.",
@@ -73,13 +49,24 @@
       "versionCode": 1,
       "author": "Aniways Community",
       "icon": "icons/animeonsen.png",
-      "audio": [
-        "sub"
-      ],
+      "audio": ["sub"],
       "lang": "en",
       "baseUrl": "https://www.animeonsen.xyz",
       "description": "High quality streaming with multi-language soft subtitles from AnimeOnsen.",
       "pkgUrl": "dist/animeonsen.js"
+    },
+    {
+      "id": "animesalt",
+      "name": "AnimeSalt",
+      "version": "1.0.0",
+      "versionCode": 1,
+      "author": "Aniways Community",
+      "icon": "icons/animesalt.png",
+      "audio": ["dub"],
+      "lang": "hi",
+      "baseUrl": "https://animesalt.ro",
+      "description": "Multi-Indian-audio (Hindi, Tamil, Telugu, English) direct HLS streams from AnimeSalt.",
+      "pkgUrl": "dist/animesalt.js"
     },
     {
       "id": "animegg",
@@ -88,14 +75,24 @@
       "versionCode": 1,
       "author": "Aniways Community",
       "icon": "icons/animegg.png",
-      "audio": [
-        "sub",
-        "dub"
-      ],
+      "audio": ["sub", "dub"],
       "lang": "en",
       "baseUrl": "https://www.animegg.org",
       "description": "Fast direct MP4 video streams from AnimeGG.",
       "pkgUrl": "dist/animegg.js"
+    },
+    {
+      "id": "gogoanime",
+      "name": "Gogoanime",
+      "version": "1.0.0",
+      "versionCode": 1,
+      "author": "Aniways Community",
+      "icon": "icons/gogoanime.png",
+      "audio": ["sub", "dub"],
+      "lang": "en",
+      "baseUrl": "https://gogoanime.or.at",
+      "description": "Stream sub and dub anime with high availability.",
+      "pkgUrl": "dist/gogoanime.js"
     },
     {
       "id": "hianime",
@@ -104,10 +101,7 @@
       "versionCode": 1,
       "author": "Aniways Community",
       "icon": "icons/hianime.png",
-      "audio": [
-        "sub",
-        "dub"
-      ],
+      "audio": ["sub", "dub"],
       "lang": "en",
       "baseUrl": "https://hianimes.se",
       "description": "Fast high-quality direct HLS video streams with multi-language soft subtitles from HiAnime.",
@@ -120,9 +114,7 @@
       "versionCode": 1,
       "author": "Aniways Community",
       "icon": "icons/hentaimama.png",
-      "audio": [
-        "sub"
-      ],
+      "audio": ["sub"],
       "lang": "en",
       "baseUrl": "https://hentaimama.io",
       "description": "Watch Hentai in HD with English subtitles from HentaiMama.",
@@ -136,9 +128,7 @@
       "versionCode": 1,
       "author": "Aniways Community",
       "icon": "icons/hentaiworld.png",
-      "audio": [
-        "sub"
-      ],
+      "audio": ["sub"],
       "lang": "en",
       "baseUrl": "https://hentaiworld.tv",
       "description": "Watch free high quality 1080p uncensored and censored Hentai from HentaiWorld.",
