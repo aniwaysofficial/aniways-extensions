@@ -182,25 +182,33 @@
     }
 
     const targetId = seasonIds[targetSeason] || seasonIds[1];
-    let panelHtml = null;
+    const panelSplit = html.split(
+      /<div\s+([^>]*class=["'][^"']*asc-eptab-panel[^"']*["'][^>]*)>/i
+    );
+    const panels = [];
+    for (let i = 1; i + 1 < panelSplit.length; i += 2) {
+      const attrsStr = panelSplit[i];
+      const rawBody = panelSplit[i + 1];
+      const sidMatch = attrsStr.match(/data-season=["']([^"']+)["']/i);
+      const endIdx = rawBody.search(
+        /<\/section\b|<div\s+[^>]*class=["'][^"']*bixbox/i
+      );
+      panels.push({
+        seasonId: sidMatch ? sidMatch[1] : "",
+        inner: endIdx === -1 ? rawBody : rawBody.slice(0, endIdx),
+      });
+    }
 
+    let chosenPanel = null;
     if (targetId) {
-      const pRegex = new RegExp(
-        "<div\\s+[^>]*class=[\"'][^\"']*asc-eptab-panel[^\"']*[\"'][^>]*data-season=[\"']" +
-          targetId +
-          "[\"'][^>]*>([\\s\\S]*?)(?=<div\\s+[^>]*class=[\"'][^\"']*asc-eptab-panel|<\\/section|<!--)",
-        "i"
-      );
-      const pm = html.match(pRegex);
-      if (pm) panelHtml = pm[1];
+      chosenPanel = panels.find(function (p) {
+        return p.seasonId === targetId;
+      });
     }
-
-    if (!panelHtml) {
-      const firstPanel = html.match(
-        /<div\s+[^>]*class=["'][^"']*asc-eptab-panel[^"']*["'][^>]*>([\s\S]*?)(?=<div\s+[^>]*class=["'][^"']*asc-eptab-panel|<\/section)/i
-      );
-      if (firstPanel) panelHtml = firstPanel[1];
+    if (!chosenPanel && panels.length > 0) {
+      chosenPanel = panels[0];
     }
+    const panelHtml = chosenPanel ? chosenPanel.inner : null;
 
     const eps = [];
     const seen = new Set();
@@ -290,8 +298,8 @@
   const AnimeSaltExtension = {
     id: "animesalt",
     name: "AnimeSalt",
-    version: "1.0.0",
-    versionCode: 1,
+    version: "1.0.1",
+    versionCode: 2,
     author: "Aniways Community",
     baseUrl: BASE,
     audio: ["dub"],
@@ -371,10 +379,20 @@
         if (!nekomuxId) return { streams: [] };
 
         const embedUrl = "https://player.nekomux.com/episode/" + nekomuxId;
-        const srcRes = await fetch(embedUrl + "/source", {
+        const embedRes = await fetch(embedUrl, {
+          headers: makeHeaders(BASE + "/"),
+        });
+        const embedHtml = await embedRes.text();
+        const resolvedEmbedUrl = embedRes.url || embedUrl;
+        const dsMatch = embedHtml.match(/data-source=["']([^"']+)["']/i);
+        const sourceUrl = dsMatch
+          ? dsMatch[1]
+          : resolvedEmbedUrl.replace(/\/+$/, "") + "/source";
+
+        const srcRes = await fetch(sourceUrl, {
           headers: {
             Accept: "application/json, text/plain, */*",
-            Referer: embedUrl,
+            Referer: resolvedEmbedUrl,
             "User-Agent": UA,
           },
         });
