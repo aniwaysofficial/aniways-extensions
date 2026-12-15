@@ -3,7 +3,7 @@
  * Multi-Indian-audio (Hindi, Tamil, Telugu, English) direct HLS streams via Nekomux.
  */
 (function () {
-  const BASE = "https://animesalt.ro";
+  const BASE = "https://animesalt.at";
   const UA =
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
 
@@ -140,32 +140,74 @@
   function parseSearchHits(html) {
     const hits = [];
     const seen = new Set();
-    const artRegex = /<article\s+[^>]*class=["'][^"']*\bbs\b[^"']*["'][^>]*>([\s\S]*?)<\/article>/gi;
+    const artRegex = /<article\s+[^>]*class=["'][^"']*\b(?:post|bs)\b[^"']*["'][^>]*>([\s\S]*?)<\/article>/gi;
     let m;
     while ((m = artRegex.exec(html)) !== null) {
       const block = m[1];
       const hrefMatch = block.match(
-        /href=["'](https?:\/\/[^"']*\/anime\/([^/?#"']+)\/?)["']/i
+        /href=["'](https?:\/\/[^"']*\/(series|movies?|anime)\/([^/?#"']+)\/?)["']/i
       );
       if (!hrefMatch) continue;
       const url = hrefMatch[1];
-      const slug = hrefMatch[2];
+      const rawKind = hrefMatch[2].toLowerCase();
+      const slug = hrefMatch[3];
       if (seen.has(url)) continue;
       seen.add(url);
 
       const h2Match = block.match(/<h2[^>]*>([\s\S]*?)<\/h2>/i);
+      const ariaMatch = block.match(/aria-label=["']([^"']+)["']/i);
       const typeMatch = block.match(
         /<div[^>]*class=["'][^"']*typez[^"']*["'][^>]*>([\s\S]*?)<\/div>/i
       );
-      const title = decodeHtml(h2Match ? h2Match[1] : slug.replace(/-/g, " "));
-      const type = decodeHtml(typeMatch ? typeMatch[1] : "");
+      const title = decodeHtml(
+        h2Match ? h2Match[1] : ariaMatch ? ariaMatch[1] : slug.replace(/-/g, " ")
+      );
+      const type =
+        decodeHtml(typeMatch ? typeMatch[1] : "") ||
+        (rawKind.startsWith("movie") ? "Movie" : "TV");
       if (!title) continue;
       hits.push({ url: url, slug: slug, title: title, type: type });
     }
     return hits;
   }
 
+  function parseEpisodeArticles(html) {
+    const eps = [];
+    const seen = new Set();
+    const artRegex = /<article\s+[^>]*class=["'][^"']*\bepisodes\b[^"']*["'][^>]*>([\s\S]*?)<\/article>/gi;
+    let m;
+    while ((m = artRegex.exec(html)) !== null) {
+      const block = m[1];
+      const hrefMatch =
+        block.match(/<a\s+[^>]*class=["'][^"']*\blnk-blk\b[^"']*["'][^>]*href=["']([^"']+)["']/i) ||
+        block.match(/<a\s+[^>]*href=["']([^"']+)["']/i);
+      if (!hrefMatch) continue;
+      const numMatch = block.match(/<span[^>]*class=["'][^"']*num-epi[^"']*["'][^>]*>([^<]+)<\/span>/i);
+      const h2Match = block.match(/<h2[^>]*>([\s\S]*?)<\/h2>/i);
+      const num = numMatch ? parseInt(decodeHtml(numMatch[1]), 10) : NaN;
+      if (!isFinite(num) || seen.has(num)) continue;
+      seen.add(num);
+      eps.push({
+        number: num,
+        title: decodeHtml(h2Match ? h2Match[1] : "") || "Episode " + num,
+        ref: hrefMatch[1],
+        sub: false,
+        dub: true,
+      });
+    }
+    return eps.sort(function (a, b) {
+      return a.number - b.number;
+    });
+  }
+
   function parseSeasonEpisodes(html, targetSeason) {
+    const tempListMatch = html.match(
+      /<ul[^>]*id=["']episode_by_temp["'][^>]*>([\s\S]*?)<\/ul>/i
+    );
+    if (tempListMatch) {
+      const eps = parseEpisodeArticles(tempListMatch[1]);
+      if (eps.length > 0) return eps;
+    }
     const seasonIds = {};
     const btnRegex =
       /<button\s+[^>]*class=["'][^"']*asc-eptab-btn[^"']*["'][^>]*>([\s\S]*?)<\/button>/gi;
@@ -298,8 +340,8 @@
   const AnimeSaltExtension = {
     id: "animesalt",
     name: "AnimeSalt",
-    version: "1.0.1",
-    versionCode: 2,
+    version: "1.0.2",
+    versionCode: 3,
     author: "Aniways Community",
     baseUrl: BASE,
     audio: ["dub"],
@@ -362,7 +404,48 @@
           headers: makeHeaders(BASE + "/"),
         });
         const seriesHtml = await seriesRes.text();
-        return parseSeasonEpisodes(seriesHtml, targetSeason);
+
+        let eps = [];
+        if (targetSeason > 1) {
+          const btnRegex = /<a\b[^>]*class=["'][^"']*\bsel-temp\b[^"']*["'][^>]*>/gi;
+          let bm;
+          while ((bm = btnRegex.exec(seriesHtml)) !== null) {
+            if (
+              getAttr(bm[0], "data-season") === String(targetSeason) &&
+              !/\bactive\b/i.test(bm[0])
+            ) {
+              try {
+                const sRes = await fetch(
+                  BASE + "/ajax/series/" + encodeURIComponent(bestHit.slug) + "/season/" + targetSeason,
+                  {
+                    headers: {
+                      Accept: "text/html",
+                      "X-Requested-With": "XMLHttpRequest",
+                      Referer: bestHit.url,
+                      "User-Agent": UA,
+                    },
+                  }
+                );
+                if (sRes.ok) eps = parseEpisodeArticles(await sRes.text());
+              } catch (_) {}
+              break;
+            }
+          }
+        }
+
+        if (eps.length === 0) eps = parseSeasonEpisodes(seriesHtml, targetSeason);
+        if (eps.length === 0 && extractNekomuxId(seriesHtml)) {
+          eps = [
+            {
+              number: 1,
+              title: bestHit.title,
+              ref: bestHit.url,
+              sub: false,
+              dub: true,
+            },
+          ];
+        }
+        return eps;
       } catch (e) {
         console.error("[AnimeSalt] getEpisodes error:", e);
         return [];
