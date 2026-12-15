@@ -120,19 +120,30 @@
         (candNorm === normStripped || slugNorm === normStripped)
       )
         score += 850;
-      else if (candNorm.includes(normT) || normT.includes(candNorm))
+      else if (candNorm.includes(normT) || normT.includes(candNorm)) {
         score += 300;
-      else if (
+        if (candNorm.length > normT.length) {
+          score -= Math.min(200, (candNorm.length - normT.length) * 8);
+        }
+      } else if (
         normStripped.length >= 4 &&
         (candNorm.includes(normStripped) || normStripped.includes(candNorm))
-      )
+      ) {
         score += 200;
+      }
+      const colonHead = t.includes(":") ? normalize(t.split(":")[0]) : "";
+      if (colonHead.length >= 4 && (candNorm === colonHead || slugNorm === colonHead)) {
+        score += 500;
+      }
     }
 
-    const isMovieMeta = meta.format === "MOVIE";
+    const fmt = (meta.format || "").toUpperCase();
+    const isMovieMeta = fmt === "MOVIE";
     const isMovieHit = /movie/i.test(hit.type) || /movie/i.test(hit.title);
-    if (isMovieMeta && isMovieHit) score += 150;
-    if (!isMovieMeta && isMovieHit) score -= 250;
+    if (isMovieMeta && isMovieHit) score += 300;
+    if (isMovieMeta && !isMovieHit) score -= 400;
+    if (fmt && !isMovieMeta && isMovieHit) score -= 800;
+    if (!fmt && isMovieHit) score -= 250;
 
     return score;
   }
@@ -340,8 +351,8 @@
   const AnimeSaltExtension = {
     id: "animesalt",
     name: "AnimeSalt",
-    version: "1.0.2",
-    versionCode: 3,
+    version: "1.0.3",
+    versionCode: 4,
     author: "Aniways Community",
     baseUrl: BASE,
     audio: ["dub"],
@@ -362,9 +373,10 @@
       const queries = [];
       const seenQ = new Set();
       for (const t of rawTitles) {
-        for (const q of [stripSeasonModifiers(t), t]) {
+        const colonHead = t.includes(":") ? t.split(":")[0].trim() : "";
+        for (const q of [stripSeasonModifiers(t), t, colonHead]) {
           const k = q.toLowerCase().trim();
-          if (k && !seenQ.has(k)) {
+          if (k && k.length >= 3 && !seenQ.has(k)) {
             seenQ.add(k);
             queries.push(q.trim());
           }

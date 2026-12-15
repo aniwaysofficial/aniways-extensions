@@ -131,11 +131,31 @@
     return maxScore;
   }
 
+  function collectCookies(res, jar) {
+    if (!res || !res.headers) return;
+    let raw = [];
+    if (typeof res.headers.getSetCookie === "function") {
+      raw = res.headers.getSetCookie();
+    } else if (typeof res.headers.get === "function") {
+      const sc = res.headers.get("set-cookie");
+      if (sc) raw = sc.split(/,(?=\s*[a-zA-Z0-9_-]+=)/);
+    }
+    for (const c of raw) {
+      const pair = String(c).split(";")[0];
+      const eq = pair.indexOf("=");
+      if (eq > 0) jar[pair.slice(0, eq).trim()] = pair.slice(eq + 1).trim();
+    }
+  }
+
+  function formatCookies(jar) {
+    return Object.entries(jar).map(function(kv) { return kv[0] + "=" + kv[1]; }).join("; ");
+  }
+
   const AnizoneExtension = {
     id: "anizone",
     name: "AniZone",
-    version: "1.0.0",
-    versionCode: 1,
+    version: "1.0.1",
+    versionCode: 2,
     author: "Aniways Community",
     audio: ["sub"],
     baseUrl: BASE,
@@ -182,12 +202,16 @@
       try {
         const pageUrl = BASE + "/anime/" + targetSlug;
         const res = await fetch(pageUrl, { headers: HEADERS });
+        const cookieJar = {};
+        collectCookies(res, cookieJar);
         const html = await res.text();
 
         const initialItems = jsonArgument(html, "items");
         const allItems = Array.isArray(initialItems) ? [...initialItems] : [];
 
-        const snapshotRaw = (html.match(/wire:snapshot="([^"]*)"/i) || [])[1];
+        const snapMatches = [...html.matchAll(/wire:snapshot="([^"]*)"/gi)];
+        const snapHit = snapMatches.find(function(m) { return m[1].includes("pages.anime-detail"); }) || snapMatches[0];
+        const snapshotRaw = snapHit ? snapHit[1] : null;
         const csrf = (html.match(/csrf-token"\s+content="([^"]+)"/i) || [])[1];
         let cursor = (html.match(/nextCursor:\s*'([^']+)'/i) || [])[1] || null;
         let hasMore = /hasMore:\s*true/i.test(html);
@@ -199,17 +223,20 @@
 
           while (hasMore && cursor && page < maxPages) {
             try {
+              const cookieHeader = formatCookies(cookieJar);
+              const updateHeaders = {
+                "Accept": "application/json, text/plain, */*",
+                "Content-Type": "application/json",
+                "X-Livewire": "",
+                "X-CSRF-TOKEN": csrf,
+                "X-Requested-With": "XMLHttpRequest",
+                "Origin": BASE,
+                "Referer": BASE + "/anime/" + targetSlug
+              };
+              if (cookieHeader) updateHeaders["Cookie"] = cookieHeader;
               const updateRes = await fetch(BASE + "/livewire/update", {
                 method: "POST",
-                headers: {
-                  "Accept": "application/json, text/plain, */*",
-                  "Content-Type": "application/json",
-                  "X-Livewire": "",
-                  "X-CSRF-TOKEN": csrf,
-                  "X-Requested-With": "XMLHttpRequest",
-                  "Origin": BASE,
-                  "Referer": BASE + "/anime/" + targetSlug
-                },
+                headers: updateHeaders,
                 body: JSON.stringify({
                   components: [{
                     snapshot: snapshot,
@@ -218,6 +245,7 @@
                   }]
                 })
               });
+              collectCookies(updateRes, cookieJar);
               const payload = await updateRes.json();
               const comp = payload && payload.components && payload.components[0];
               const dispatch = comp && comp.effects && comp.effects.dispatches &&

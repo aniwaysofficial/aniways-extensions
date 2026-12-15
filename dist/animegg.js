@@ -30,9 +30,11 @@
     return m ? m[1] : null;
   }
 
-  function scoreCandidate(cand, primaryEn, primaryRom, synonyms) {
+  function scoreCandidate(cand, meta) {
     let score = 0;
-    const synList = synonyms || [];
+    const primaryEn = meta.titles && meta.titles.english;
+    const primaryRom = meta.titles && meta.titles.romaji;
+    const synList = (meta.titles && meta.titles.synonyms) || [];
     const candNameNorm = normalize(cand.name);
     const candSlugNorm = normalize(cand.slug);
 
@@ -68,12 +70,29 @@
       if (!candHasMod && targetHasMod) score -= 400;
     }
 
-    const allTitles = [primaryEn, primaryRom].concat(synList);
+    const allTitles = [primaryEn, primaryRom].concat(synList).filter(Boolean);
     for (const t of allTitles) {
-      const normT = normalize(t || "");
+      const normT = normalize(t);
       if (!normT || normT.length < 3) continue;
-      if (candNameNorm.includes(normT) || normT.includes(candNameNorm)) score += 60;
+      if (candNameNorm === normT) score += 500;
+      else if (candNameNorm.includes(normT) || normT.includes(candNameNorm)) {
+        score += 120;
+        if (candNameNorm.length > normT.length) {
+          score -= Math.min(100, (candNameNorm.length - normT.length) * 5);
+        }
+      }
+      const colonHead = t.includes(":") ? normalize(t.split(":")[0]) : "";
+      if (colonHead.length >= 4 && (candNameNorm === colonHead || candSlugNorm === colonHead)) {
+        score += 450;
+      }
     }
+
+    const fmt = (meta.format || "").toUpperCase();
+    const isMovieMeta = fmt === "MOVIE";
+    const isMovieHit = /\bmovie\b/i.test(cand.name) || /\bmovie\b/i.test(cand.slug.replace(/-/g, " "));
+    if (isMovieMeta && isMovieHit) score += 300;
+    if (isMovieMeta && !isMovieHit) score -= 400;
+    if (fmt && !isMovieMeta && isMovieHit) score -= 800;
 
     return score;
   }
@@ -81,26 +100,39 @@
   const AnimeggExtension = {
     id: "animegg",
     name: "AnimeGG",
-    version: "1.0.0",
-    versionCode: 1,
+    version: "1.0.1",
+    versionCode: 2,
     author: "Aniways Community",
     audio: ["sub", "dub"],
     baseUrl: BASE,
     description: "Fast direct MP4 video streams from AnimeGG.",
 
     async getEpisodes(meta) {
-      const titles = [
+      const rawTitles = [
         meta.titles && meta.titles.english,
         meta.titles && meta.titles.romaji,
         ...((meta.titles && meta.titles.synonyms) || []),
       ].filter(Boolean);
 
-      let targetSlug = null;
-      let candidates = [];
+      const queries = [];
+      const seenQ = new Set();
+      for (const t of rawTitles) {
+        const colonHead = t.includes(":") ? t.split(":")[0].trim() : "";
+        const compact = t.split(/\s+/)[0].replace(/[^a-zA-Z0-9]/g, "");
+        for (const q of [t, colonHead, compact.length >= 4 ? compact : ""]) {
+          const k = q.toLowerCase().trim();
+          if (k && !seenQ.has(k)) {
+            seenQ.add(k);
+            queries.push(q.trim());
+          }
+        }
+      }
 
-      // 1. Search AnimeGG across titles
-      for (const query of titles.slice(0, 3)) {
-        if (!query) continue;
+      let targetSlug = null;
+      const bySlug = new Map();
+
+      // 1. Search AnimeGG across title variants (do not break early on a single hit)
+      for (const query of queries.slice(0, 5)) {
         try {
           const searchUrl = BASE + "/search/?q=" + encodeURIComponent(query);
           const res = await fetch(searchUrl, { headers: HEADERS });
@@ -112,23 +144,18 @@
             const tag = match[0];
             if (!tag.includes("mse")) continue;
             const slug = match[1];
-            const name = cleanTitle(match[2]);
-            const score = scoreCandidate(
-              { slug: slug, name: name },
-              meta.titles && meta.titles.english,
-              meta.titles && meta.titles.romaji,
-              meta.titles && meta.titles.synonyms
-            );
-            candidates.push({ slug: slug, name: name, score: score });
+            if (bySlug.has(slug)) continue;
+            const strongM = match[2].match(/<strong[^>]*>([\s\S]*?)<\/strong>/i);
+            const name = cleanTitle(strongM ? strongM[1] : match[2]);
+            const score = scoreCandidate({ slug: slug, name: name }, meta);
+            bySlug.set(slug, { slug: slug, name: name, score: score });
           }
-
-          if (candidates.length) break;
         } catch (e) {
           console.warn("AnimeGG search error:", (e && e.message) || e);
         }
       }
 
-      candidates.sort((a, b) => b.score - a.score);
+      const candidates = [...bySlug.values()].sort((a, b) => b.score - a.score);
       if (candidates.length > 0) {
         targetSlug = candidates[0].slug;
       }
@@ -156,7 +183,7 @@
 
           const href = hrefMatch[1];
           const strongText = cleanTitle(strongMatch[1]);
-          const numMatch = strongText.match(/(\d+)\s*$/);
+          const numMatch = strongText.match(/(\d+)-(\d+)\s*$/) || strongText.match(/(\d+)\s*$/);
           if (!numMatch) continue;
 
           const num = parseInt(numMatch[1], 10);
