@@ -131,29 +131,31 @@
       let targetSlug = null;
       const bySlug = new Map();
 
-      // 1. Search AnimeGG across title variants (do not break early on a single hit)
-      for (const query of queries.slice(0, 5)) {
-        try {
-          const searchUrl = BASE + "/search/?q=" + encodeURIComponent(query);
-          const res = await fetch(searchUrl, { headers: HEADERS });
-          const html = await res.text();
+      // 1. Search AnimeGG across title variants in parallel
+      await Promise.all(
+        queries.slice(0, 4).map(async (query) => {
+          try {
+            const searchUrl = BASE + "/search/?q=" + encodeURIComponent(query);
+            const res = await fetch(searchUrl, { headers: HEADERS });
+            const html = await res.text();
 
-          const linkRegex = /<a\s+[^>]*href=["']\/series\/([^/?#'"]+)["'][^>]*>([\s\S]*?)<\/a>/gi;
-          let match;
-          while ((match = linkRegex.exec(html)) !== null) {
-            const tag = match[0];
-            if (!tag.includes("mse")) continue;
-            const slug = match[1];
-            if (bySlug.has(slug)) continue;
-            const strongM = match[2].match(/<strong[^>]*>([\s\S]*?)<\/strong>/i);
-            const name = cleanTitle(strongM ? strongM[1] : match[2]);
-            const score = scoreCandidate({ slug: slug, name: name }, meta);
-            bySlug.set(slug, { slug: slug, name: name, score: score });
+            const linkRegex = /<a\s+[^>]*href=["']\/series\/([^/?#'"]+)["'][^>]*>([\s\S]*?)<\/a>/gi;
+            let match;
+            while ((match = linkRegex.exec(html)) !== null) {
+              const tag = match[0];
+              if (!tag.includes("mse")) continue;
+              const slug = match[1];
+              if (bySlug.has(slug)) continue;
+              const strongM = match[2].match(/<strong[^>]*>([\s\S]*?)<\/strong>/i);
+              const name = cleanTitle(strongM ? strongM[1] : match[2]);
+              const score = scoreCandidate({ slug: slug, name: name }, meta);
+              bySlug.set(slug, { slug: slug, name: name, score: score });
+            }
+          } catch (e) {
+            console.warn("AnimeGG search error:", (e && e.message) || e);
           }
-        } catch (e) {
-          console.warn("AnimeGG search error:", (e && e.message) || e);
-        }
-      }
+        })
+      );
 
       const candidates = [...bySlug.values()].sort((a, b) => b.score - a.score);
       if (candidates.length > 0) {
@@ -209,7 +211,8 @@
       }
 
       episodes.sort((a, b) => a.number - b.number);
-      return episodes;
+      const expected = Number(meta.episodesCount || meta.episodes) || 0;
+      return expected ? episodes.filter((e) => e.number >= 1 && e.number <= expected) : episodes;
     },
 
     async getStreams(episodeRef, audio) {
